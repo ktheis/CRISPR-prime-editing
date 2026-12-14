@@ -2,7 +2,7 @@
 
 A self-contained, single-file HTML/SVG interactive animation explaining **CRISPR prime editing**—contrasting classic wild-type Cas9 double-strand breaks (DSBs) with single-strand nicking, pegRNA-guided reverse transcription, constant-length branch-migration flap equilibration, mismatch repair (MMR) competition, and modern prime editor enhancements (`epegRNA`, `PE3`, `PE4/PE5`, `PE6`, and `PE7`).
 
-- **Interactive web app:** Open [`prime_editing_animation.html`](prime_editing_animation.html) directly in any modern browser (no external dependencies or build step required).
+- **Interactive web app:** Launch live via GitHub Pages at <https://ktheis.github.io/CRISPR-prime-editing/>, or open [`prime_editing_animation.html`](prime_editing_animation.html) directly in any modern browser (no external dependencies or build step required).
 - **YouTube video:** <https://youtu.be/EAhltcLH-nI>
 - **YouTube companion files:** [`prime_editing_captions.srt`](prime_editing_captions.srt) (timed closed captions) and [`youtube_description_chapters.txt`](youtube_description_chapters.txt) (description and chapter timestamps).
 - **Design & iteration log:** [`conversation.md`](conversation.md) documents the full human–AI conversation used to design, build, and refine the animation.
