@@ -1,0 +1,59 @@
+1
+00:00:00,000 --> 00:00:04,500
+Prelude: In classic CRISPR-Cas9, wild-type Cas9 and an sgRNA bind target DNA next to a PAM sequence.
+
+2
+00:00:04,500 --> 00:00:08,800
+Both nuclease domains (RuvC and HNH) cut the DNA, creating a double-strand break that can cause unintended indels.
+
+3
+00:00:09,000 --> 00:00:14,500
+Prime editing avoids double-strand breaks: a Cas9 nickase fused to reverse transcriptase binds a pegRNA, then engages target dsDNA.
+
+4
+00:00:14,500 --> 00:00:18,500
+Because H840A inactivates the HNH domain, nCas9 nicks only the non-target DNA strand.
+
+5
+00:00:18,500 --> 00:00:24,500
+The nicked 3' DNA end hybridizes to the pegRNA primer binding site (PBS), and reverse transcriptase copies the intended edit.
+
+6
+00:00:24,500 --> 00:00:30,500
+After the editor dissociates, the edited 3' flap and original 5' strand equilibrate by branch migration with a constant number of base pairs.
+
+7
+00:00:30,500 --> 00:00:36,800
+Excising the unedited 5' flap and ligating the nick yields a heteroduplex intermediate, though mismatch repair (MMR) can revert the edit.
+
+8
+00:00:36,800 --> 00:00:38,800
+Nicking the opposite strand biases cellular repair to incorporate the edit permanently.
+
+9
+00:00:39,000 --> 00:00:44,800
+Second pass with engineering upgrades (PE2–PE7): an engineered pegRNA (epegRNA) adds a 3' motif for stability, and PE6 introduces enhanced Cas9 variants.
+
+10
+00:00:44,800 --> 00:00:48,800
+nCas9 (H840A) again makes a single RuvC nick on the non-target strand, leaving the target strand intact.
+
+11
+00:00:48,800 --> 00:00:54,800
+During reverse transcription, PE6 uses compact evolved RT variants and PE7 fuses the RNA-binding protein La(1–194) to stabilize the pegRNA.
+
+12
+00:00:54,800 --> 00:01:00,800
+Following dissociation, flap equilibration converts the 3' flap intermediate into the 5' flap intermediate.
+
+13
+00:01:00,800 --> 00:01:06,800
+After 5' flap excision and ligation, PE4 and PE5 transiently express MLH1dn to inhibit MMR and prevent reversion to the original sequence.
+
+14
+00:01:06,800 --> 00:01:12,800
+In PE3 and PE5, an additional nicking sgRNA nicks the unedited opposite strand, directing repair to copy the edit onto both strands.
+
+15
+00:01:12,800 --> 00:01:25,000
+Summary of prime editing upgrades (PE2 to PE7): epegRNA, PE3/PE5 opposite-strand nicking, PE4/PE5 MMR inhibition, PE6 compact RT/Cas9, and PE7 La(1–194) fusion.

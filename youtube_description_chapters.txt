@@ -1,0 +1,13 @@
+Animated overview of CRISPR prime editing—contrasting classic Cas9 double-strand breaks with single-strand nicking, pegRNA-guided reverse transcription, branch-migration flap equilibration, and modern prime editor enhancements (epegRNA, PE3–PE7).
+
+The video runs through the mechanism twice: first a clean zoomed-in pass focused on the core molecular choreography, followed by a full-frame annotated pass highlighting PE2–PE7 engineering upgrades.
+
+Chapters:
+0:00 Prelude: Classic CRISPR-Cas9 (Double-Strand Break)
+0:10 Core Mechanism: Assembly, Single Nick & Reverse Transcription
+0:25 Core Mechanism: Flap Equilibration, Excision & Resolution
+0:39 PE2–PE7 Variants: epegRNA, PE6 & PE7 Reverse Transcription
+0:55 PE2–PE7 Variants: Flap Equilibration, MMR Inhibition (PE4/PE5) & Nicking (PE3/PE5)
+1:13 Summary: Prime Editing Enhancements (PE2 → PE7)
+
+Adapted from https://doi.org/10.1038/s12276-025-01463-8

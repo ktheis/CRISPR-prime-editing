@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Prime Editing Mechanism &amp; Variants — Interactive Animation Explorer</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --panel: #ffffff;
+    --border: #dde3ec;
+    --text: #1e293b;
+    --muted: #5b687c;
+    --accent: #2e7d6b;
+    --accent-hover: #235f52;
+    --pam-fill: #c7d2e6;
+    --pam-stroke: #475569;
+    --cas9: #c5c9cc;
+    --rt-purple: #c274b8;
+    --rt-blue: #74a3d8;
+    --pegrna: #2e7d6b;
+    --edit-pill: #4fa08e;
+    --epegrna: #e07a47;
+    --la-red: #c96a6b;
+    --mlh1: #9d8ec7;
+    --nick-pink: #d48b8e;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 18px 20px 32px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 1120px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .stage-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.07);
+    overflow: hidden;
+  }
+
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #ffffff;
+  }
+
+  svg#stage {
+    width: 100%;
+    height: 100%;
+    display: block;
+    user-select: none;
+  }
+
+  /* Controls Bar */
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  }
+
+  .scrubber-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .time-readout {
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    min-width: 96px;
+  }
+
+  .scrubber-track {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    height: 26px;
+  }
+
+  input[type="range"]#scrubber {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    z-index: 2;
+    margin: 0;
+  }
+
+  .chapter-ticks {
+    position: absolute;
+    left: 7px;
+    right: 7px;
+    top: 50%;
+    height: 10px;
+    transform: translateY(-50%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .chapter-tick {
+    position: absolute;
+    top: 0;
+    width: 2px;
+    height: 10px;
+    background: rgba(30, 41, 59, 0.28);
+    border-radius: 1px;
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  button {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+
+  button:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+  }
+
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+    min-width: 88px;
+  }
+
+  button.primary:hover {
+    background: var(--accent-hover);
+  }
+
+  button.active-pill {
+    background: #e6f4f0;
+    border-color: var(--accent);
+    color: var(--accent-hover);
+  }
+
+  select {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  label.toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fafbfc;
+  }
+
+  label.toggle input {
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* Chapter buttons */
+  .chapters-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chapter-btn {
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #f8fafc;
+  }
+
+  .chapter-btn.current {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+
+  /* Timing & YouTube Chapters Drawer */
+  details.inspector {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 18px;
+  }
+
+  details.inspector summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  details.inspector summary::after {
+    content: "Expand ▾";
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  details.inspector[open] summary::after {
+    content: "Collapse ▴";
+  }
+
+  .inspector-grid {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 18px;
+  }
+
+  @media (max-width: 820px) {
+    .inspector-grid { grid-template-columns: 1fr; }
+  }
+
+  .timing-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .timing-table th, .timing-table td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid #eef2f7;
+  }
+
+  .timing-table th {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 12px;
+  }
+
+  .timing-table input[type="number"] {
+    width: 64px;
+    padding: 4px 6px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 13px;
+  }
+
+  .yt-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .yt-box pre {
+    margin: 0;
+    padding: 10px 12px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #334155;
+    overflow-x: auto;
+  }
+
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* SVG Text Styling */
+  .svg-title { font-size: 24px; font-weight: 800; fill: #1e293b; }
+  .svg-subtitle { font-size: 15px; font-weight: 600; fill: #475569; }
+  .svg-step-badge { font-size: 13px; font-weight: 700; fill: #ffffff; letter-spacing: 0.4px; }
+  .svg-label { font-size: 16px; font-weight: 700; fill: #1e293b; }
+  .svg-sublabel { font-size: 13.5px; font-weight: 600; fill: #475569; }
+  .svg-dna-end { font-size: 17px; font-weight: 800; fill: #1e293b; }
+  .svg-pam { font-size: 13.5px; font-weight: 800; fill: #1e293b; }
+  .svg-variant-title { font-size: 14.5px; font-weight: 800; }
+  .svg-variant-desc { font-size: 13px; font-weight: 600; fill: #334155; }
+  .svg-caption { font-size: 15px; font-weight: 500; fill: #334155; }
+  .svg-cite { font-size: 12px; font-weight: 500; fill: #64748b; }
+  .svg-cite-link { fill: #2e7d6b; text-decoration: underline; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- 16:9 Animation Stage -->
+  <div class="stage-card">
+    <div class="stage-wrap">
+      <svg id="stage" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1e293b"/>
+          </marker>
+          <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#475569"/>
+          </marker>
+          <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2e7d6b"/>
+          </marker>
+          <filter id="soft-shadow" x="-10%" y="-10%" width="120%" height="120%">
+            <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.08"/>
+          </filter>
+        </defs>
+
+        <!-- Clean white background -->
+        <rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+
+        <!-- Top Header Band -->
+        <g id="header-bar">
+          <rect x="0" y="0" width="1280" height="78" fill="#f8fafc"/>
+          <line x1="0" y1="78" x2="1280" y2="78" stroke="#e2e8f0" stroke-width="1.5"/>
+          <rect id="step-badge-bg" x="34" y="22" width="112" height="32" rx="16" fill="#2e7d6b"/>
+          <text id="step-badge-text" x="90" y="43" text-anchor="middle" class="svg-step-badge">STEP 1 / 7</text>
+          <text id="stage-title" x="164" y="38" class="svg-title">Target DNA &amp; PAM Recognition</text>
+          <text id="stage-subtitle" x="164" y="61" class="svg-subtitle">The prime editor searches genomic DNA for a PAM sequence adjacent to the target site.</text>
+        </g>
+
+        <!-- ==================== MAIN MOLECULAR STAGE ==================== -->
+        <!-- Centered around y = 370 -->
+
+        <!-- LAYER 1: nCas9 (H840A) background protein -->
+        <g id="g-cas9" class="protein-layer" opacity="0" filter="url(#soft-shadow)">
+          <!-- Bean/kidney nCas9 silhouette matching journal figure -->
+          <path d="M 555 255
+                   C 565 188, 650 175, 725 205
+                   C 790 232, 822 308, 804 388
+                   C 786 468, 706 508, 608 504
+                   C 510 500, 442 464, 440 402
+                   C 438 352, 495 332, 535 318
+                   C 560 308, 550 282, 555 255 Z"
+                fill="#c5c9cc" stroke="#a6acb2" stroke-width="2"/>
+          <!-- Dynamic flexible linker from nCas9 to RT -->
+          <path id="cas9-rt-linker" d="M 465 352 C 425 325, 422 282, 438 258"
+                fill="none" stroke="#b4bac0" stroke-width="6" stroke-linecap="round"/>
+          <!-- nCas9 / wtCas9 label -->
+          <g class="detail-label">
+            <text id="lbl-cas9-name" x="612" y="534" text-anchor="middle" class="svg-label">nCas9 (H840A)</text>
+          </g>
+          <g id="g-cas9-pe6-sub" class="variant-layer">
+            <text x="612" y="556" text-anchor="middle" class="svg-variant-desc" fill="#475569">PE6: Enhanced Cas9 variants</text>
+          </g>
+        </g>
+
+        <!-- LAYER 2: Reverse Transcriptase (RT) centered on active site (0,0) -->
+        <g id="g-rt" class="protein-layer" opacity="0" filter="url(#soft-shadow)" transform="translate(438, 200)">
+          <!-- Bilobed RT silhouette with catalytic cleft centered at (0, 0) -->
+          <path id="rt-body"
+                d="M -2 58
+                   C -42 54, -60 16, -48 -24
+                   C -36 -58, 12 -66, 40 -42
+                   C 54 -30, 56 -12, 38 -6
+                   C 22 -2, 22 14, 38 20
+                   C 52 26, 46 52, 18 58
+                   C 10 60, 4 59, -2 58 Z"
+                fill="#c274b8" fill-opacity="0.88" stroke="#9e5495" stroke-width="2"/>
+          <!-- Subtle inner catalytic pocket shading at active site (0, 0) -->
+          <circle id="rt-pocket" cx="0" cy="4" r="14" fill="#ffffff" fill-opacity="0.32" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.5" stroke-dasharray="3 2"/>
+        </g>
+
+        <!-- Dedicated RT labels group (positioned to avoid overlap as RT tracks rightward) -->
+        <g id="g-rt-labels" class="protein-layer" opacity="0">
+          <line id="rt-leader" x1="370" y1="164" x2="400" y2="178" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 3" opacity="0"/>
+          <g id="rt-wt-label" transform="translate(362, 152)">
+            <text x="0" y="0" text-anchor="end" class="svg-variant-title" fill="#a8559e">Reverse</text>
+            <text x="0" y="18" text-anchor="end" class="svg-variant-title" fill="#a8559e">Transcriptase</text>
+          </g>
+          <g id="rt-pe6-label" opacity="0" class="variant-layer" transform="translate(860, 146)">
+            <text x="0" y="0" text-anchor="start" class="svg-variant-title" fill="#4b83c3">RT variants</text>
+            <text x="0" y="20" text-anchor="start" class="svg-variant-desc">PE6: New compact</text>
+            <text x="0" y="38" text-anchor="start" class="svg-variant-desc">RT variants</text>
+          </g>
+        </g>
+
+        <!-- LAYER 3: PE7 La(1-194) protein -->
+        <g id="g-la-protein" opacity="0" class="protein-layer variant-layer" filter="url(#soft-shadow)">
+          <path d="M 476 472 C 460 478, 452 490, 444 498" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+          <path d="M 426 470
+                   C 444 468, 458 486, 454 508
+                   C 450 532, 428 548, 404 542
+                   C 386 537, 382 516, 392 500
+                   C 400 486, 408 472, 426 470 Z"
+                fill="#c96a6b" stroke="#a64f50" stroke-width="2"/>
+          <text x="418" y="570" text-anchor="middle" class="svg-variant-title" fill="#b85354">La(1–194)</text>
+          <text x="418" y="590" text-anchor="middle" class="svg-variant-desc">PE7: Fusing La(1–194) protein</text>
+          <text x="418" y="608" text-anchor="middle" class="svg-variant-desc">for higher pegRNA stability</text>
+        </g>
+
+        <!-- LAYER 4: DNA Duplex (Dynamic paths updated in JS) -->
+        <g id="g-dna">
+          <!-- Bottom (target) strand -->
+          <path id="dna-bottom" d="M 270 398 L 930 398"
+                fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Top (non-target) strand LEFT segment (up to nick site) -->
+          <path id="dna-top-left" d="M 270 342 L 600 342"
+                fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Top (non-target) strand RIGHT segment (from nick site through PAM) -->
+          <path id="dna-top-right" d="M 600 342 L 930 342"
+                fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <!-- Newly synthesized RT extension (grows from nicked 3' end) -->
+          <path id="dna-rt-synth" d="M 555 212 L 690 212"
+                fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round" opacity="0"/>
+
+          <!-- 3' edited flap (used in equilibration stage) -->
+          <path id="dna-3flap" d="" fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round" opacity="0"/>
+          <!-- 5' unedited flap (used in equilibration/excision stage) -->
+          <path id="dna-5flap" d="" fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round" opacity="0"/>
+
+          <!-- Edit pill on synthesized top strand (dynamic path that grows during RT and bends cleanly at branch point) -->
+          <g id="g-edit-top" opacity="0">
+            <path id="edit-top-border" d="" fill="none" stroke="#235f52" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+            <path id="edit-top-fill" d="" fill="none" stroke="#4fa08e" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+
+          <!-- Growing 3' nucleotide / RT active-site tracker dot -->
+          <g id="g-rt-active" class="protein-layer" opacity="0">
+            <circle cx="0" cy="0" r="8" fill="#ffffff" stroke="#a8559e" stroke-width="3"/>
+            <circle cx="0" cy="0" r="3.5" fill="#2e7d6b"/>
+          </g>
+
+          <!-- Edit pill on repaired bottom strand (Stage 6; exact 84x22 outer match with top strand) -->
+          <g id="g-edit-bottom" opacity="0">
+            <rect x="-40.75" y="-9.75" width="81.5" height="19.5" rx="9.75" fill="#4fa08e" stroke="#235f52" stroke-width="2.5"/>
+          </g>
+
+          <!-- PAM pill on top strand -->
+          <g id="g-pam" transform="translate(745, 342)">
+            <rect x="-46" y="-13" width="92" height="26" rx="13" fill="#c7d2e6" stroke="#475569" stroke-width="2.5"/>
+            <text id="pam-text" x="0" y="-21" text-anchor="middle" class="svg-pam">PAM</text>
+          </g>
+
+          <!-- Polarity labels 5' / 3' -->
+          <text id="lbl-5-tl" x="248" y="348" text-anchor="end" class="svg-dna-end">5′</text>
+          <text id="lbl-3-tr" x="952" y="348" text-anchor="start" class="svg-dna-end">3′</text>
+          <text id="lbl-3-bl" x="248" y="404" text-anchor="end" class="svg-dna-end">3′</text>
+          <text id="lbl-5-br" x="952" y="404" text-anchor="start" class="svg-dna-end">5′</text>
+
+          <!-- Target DNA label (Stage 1) -->
+          <text id="lbl-target-dna" x="600" y="458" text-anchor="middle" class="svg-label">Target DNA</text>
+        </g>
+
+        <!-- LAYER 5: pegRNA + epegRNA -->
+        <g id="g-pegrna" opacity="0">
+          <!-- Spacer + Scaffold + 3' extension (deep teal-green) -->
+          <path id="pegrna-main"
+                d="M 465 446
+                   L 648 446
+                   L 648 476 C 648 492, 666 492, 666 476 L 666 446
+                   L 682 446
+                   L 682 486 C 682 504, 704 504, 704 486 L 704 446
+                   L 720 446
+                   L 720 472 C 720 486, 736 486, 736 472 L 736 446
+                   L 764 446
+                   L 816 320
+                   L 752 190
+                   L 570 190"
+                fill="none" stroke="#2e7d6b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <!-- Intended edit template pill on pegRNA 3' extension (exact 84x22 outer match) -->
+          <g id="g-pegrna-edit" transform="translate(662, 190)">
+            <rect x="-40.75" y="-9.75" width="81.5" height="19.5" rx="9.75" fill="#4fa08e" stroke="#235f52" stroke-width="2.5"/>
+            <text id="lbl-edit-template" x="0" y="-26" text-anchor="middle" class="svg-variant-title" fill="#2e7d6b">intended edit template</text>
+          </g>
+
+          <!-- PBS bracket/callout (visible in Stage 3; label placed cleanly below DNA strand) -->
+          <g id="g-pbs-callout" opacity="0">
+            <line x1="572" y1="196" x2="572" y2="208" stroke="#2e7d6b" stroke-width="2"/>
+            <line x1="584" y1="196" x2="584" y2="208" stroke="#2e7d6b" stroke-width="2"/>
+            <line x1="596" y1="196" x2="596" y2="208" stroke="#2e7d6b" stroke-width="2"/>
+            <line x1="608" y1="196" x2="608" y2="208" stroke="#2e7d6b" stroke-width="2"/>
+            <text x="588" y="236" text-anchor="middle" class="svg-sublabel" fill="#2e7d6b">PBS</text>
+          </g>
+
+          <!-- Base-pairing ticks between pegRNA spacer and target DNA -->
+          <g id="g-spacer-ticks" stroke="#2e7d6b" stroke-width="2" opacity="0.65">
+            <line x1="485" y1="432" x2="485" y2="443"/>
+            <line x1="502" y1="432" x2="502" y2="443"/>
+            <line x1="519" y1="432" x2="519" y2="443"/>
+            <line x1="536" y1="432" x2="536" y2="443"/>
+            <line x1="553" y1="432" x2="553" y2="443"/>
+            <line x1="570" y1="432" x2="570" y2="443"/>
+            <line x1="587" y1="432" x2="587" y2="443"/>
+            <line x1="604" y1="432" x2="604" y2="443"/>
+            <line x1="621" y1="432" x2="621" y2="443"/>
+          </g>
+
+          <!-- pegRNA label -->
+          <text x="795" y="458" class="svg-variant-title" fill="#2e7d6b">pegRNA</text>
+
+          <!-- 3' end of pegRNA (epegRNA orange hairpin motif) -->
+          <g id="g-epegrna" class="variant-layer">
+            <path d="M 570 190
+                     L 552 190
+                     L 552 152
+                     C 552 126, 526 126, 526 152
+                     L 526 190
+                     L 510 190"
+                  fill="none" stroke="#e07a47" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="498" y="196" text-anchor="end" class="svg-dna-end">3′</text>
+            <text x="526" y="102" text-anchor="middle" class="svg-variant-title" fill="#d96b34">Engineered pegRNA</text>
+            <text x="526" y="120" text-anchor="middle" class="svg-variant-desc">epegRNA: Enhanced pegRNA stability</text>
+          </g>
+          <!-- Plain 3' end when variants hidden -->
+          <g id="g-pegrna-plain3" opacity="0">
+            <line x1="570" y1="190" x2="536" y2="190" stroke="#2e7d6b" stroke-width="4.5" stroke-linecap="round"/>
+            <text x="524" y="196" text-anchor="end" class="svg-dna-end">3′</text>
+          </g>
+        </g>
+
+        <!-- LAYER 5B: Classic sgRNA (Prelude: no 3' PBS/edit extension) -->
+        <g id="g-classic-sgrna" opacity="0">
+          <path d="M 465 446
+                   L 648 446
+                   L 648 476 C 648 492, 666 492, 666 476 L 666 446
+                   L 682 446
+                   L 682 486 C 682 504, 704 504, 704 486 L 704 446
+                   L 720 446
+                   L 720 472 C 720 486, 736 486, 736 472 L 736 446
+                   L 754 446"
+                fill="none" stroke="#2e7d6b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <g stroke="#2e7d6b" stroke-width="2" opacity="0.65">
+            <line x1="485" y1="432" x2="485" y2="443"/>
+            <line x1="502" y1="432" x2="502" y2="443"/>
+            <line x1="519" y1="432" x2="519" y2="443"/>
+            <line x1="536" y1="432" x2="536" y2="443"/>
+            <line x1="553" y1="432" x2="553" y2="443"/>
+            <line x1="570" y1="432" x2="570" y2="443"/>
+            <line x1="587" y1="432" x2="587" y2="443"/>
+            <line x1="604" y1="432" x2="604" y2="443"/>
+            <line x1="621" y1="432" x2="621" y2="443"/>
+          </g>
+          <text x="772" y="454" class="svg-variant-title" fill="#2e7d6b">sgRNA</text>
+        </g>
+
+        <!-- LAYER 6: Nicking markers & Prelude DSB callout -->
+        <g id="g-nick-marker" opacity="0" transform="translate(598, 250)">
+          <polygon points="-11,-16 11,-16 0,2" fill="#1e293b"/>
+          <text id="lbl-top-nick" x="0" y="-26" text-anchor="middle" class="svg-sublabel" fill="#1e293b">non-target nick</text>
+        </g>
+
+        <!-- Bottom strand HNH nick marker (Prelude: Classic Cas9) -->
+        <g id="g-hnh-nick-marker" opacity="0" transform="translate(598, 408)">
+          <polygon points="-11,-16 11,-16 0,2" fill="#b91c1c"/>
+          <text x="0" y="-24" text-anchor="middle" class="svg-sublabel" fill="#b91c1c">HNH nick (target strand)</text>
+        </g>
+
+        <!-- Double-Strand Break callout badge (Prelude) -->
+        <g id="g-dsb-badge" opacity="0">
+          <line x1="598" y1="300" x2="598" y2="438" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="5 4"/>
+          <rect x="466" y="138" width="264" height="58" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+          <text x="598" y="163" text-anchor="middle" class="svg-variant-title" fill="#b91c1c">Double-Strand Break (DSB)</text>
+          <text x="598" y="183" text-anchor="middle" class="svg-variant-desc" fill="#7f1d1d">Can trigger indels &amp; rearrangements</text>
+        </g>
+
+        <!-- LAYER 7: Flap Equilibration & Excision Annotations (Stages 4 & 5) -->
+        <g id="g-flap-labels" opacity="0">
+          <text id="lbl-flap-state" x="600" y="458" text-anchor="middle" class="svg-label">3′ flap intermediate</text>
+          <text id="lbl-flap-3end" x="646" y="262" text-anchor="start" class="svg-dna-end" opacity="0">3′</text>
+          <text id="lbl-flap-5end" x="500" y="262" text-anchor="end" class="svg-dna-end" opacity="0">5′</text>
+          <g id="g-equil-badge" opacity="0">
+            <rect x="488" y="476" width="224" height="34" rx="17" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+            <text x="600" y="498" text-anchor="middle" class="svg-sublabel" fill="#334155">⇌  Flap Equilibration</text>
+          </g>
+        </g>
+
+        <!-- Excision scissors/flash on 5' flap (Stage 5) -->
+        <g id="g-excision-marker" opacity="0" transform="translate(659, 342)">
+          <circle cx="0" cy="0" r="13" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+          <path d="M -5 -5 L 5 5 M 5 -5 L -5 5" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round"/>
+          <text x="8" y="-44" text-anchor="start" class="svg-sublabel" fill="#b91c1c">5′ flap excision</text>
+        </g>
+
+        <!-- Moving nick gap indicator (visible before, during & after flap equilibration until ligation seals it) -->
+        <g id="g-nick-indicator" opacity="0" transform="translate(510, 342)">
+          <line x1="0" y1="-13" x2="0" y2="13" stroke="#dc2626" stroke-width="2" stroke-dasharray="3 2.5"/>
+        </g>
+
+        <!-- LAYER 8: MMR Branch & MLH1dn (PE4 & PE5) (Stage 5) -->
+        <g id="g-mmr-branch" opacity="0">
+          <!-- Branching arrow from heteroduplex/5'-flap -->
+          <path d="M 600 418 L 600 502 L 775 502" fill="none" stroke="#475569" stroke-width="3" marker-end="url(#arrow-muted)"/>
+          <text x="688" y="490" text-anchor="middle" class="svg-label" fill="#475569">MMR</text>
+          <rect x="786" y="482" width="265" height="40" rx="10" fill="#fef2f2" stroke="#fecaca" stroke-width="1.5"/>
+          <text x="918" y="507" text-anchor="middle" class="svg-sublabel" fill="#991b1b">Reverted to original sequence</text>
+
+          <!-- MLH1dn inhibitor (PE4 & PE5) -->
+          <g id="g-mlh1dn" class="protein-layer variant-layer" opacity="0">
+            <!-- Inhibition T-bar -->
+            <line x1="688" y1="560" x2="688" y2="516" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="674" y1="516" x2="702" y2="516" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- Lavender notched MLH1dn silhouette -->
+            <path d="M 688 572
+                     C 708 570, 728 584, 728 606
+                     C 728 628, 706 644, 682 642
+                     C 656 640, 642 622, 646 598
+                     C 649 582, 662 574, 672 586
+                     L 680 596 L 688 572 Z"
+                  fill="#9d8ec7" stroke="#7c6ca8" stroke-width="2" filter="url(#soft-shadow)"/>
+            <text x="744" y="592" class="svg-variant-title" fill="#7c6ca8">MLH1dn</text>
+            <text x="744" y="612" class="svg-variant-desc">PE4 &amp; PE5: Transiently expressing</text>
+            <text x="744" y="630" class="svg-variant-desc">MLH1dn to inhibit MMR</text>
+          </g>
+        </g>
+
+        <!-- LAYER 9: PE3 & PE5 Opposite-Strand Nicking sgRNA (Stage 6) -->
+        <g id="g-pe3-nick" opacity="0">
+          <!-- Dusty pink nicking sgRNA approaching bottom strand -->
+          <g class="variant-layer">
+            <path d="M 460 442 L 540 442
+                     L 540 472 C 540 488, 560 488, 560 472 L 560 442
+                     L 574 442
+                     L 574 484 C 574 502, 596 502, 596 484 L 596 442
+                     L 614 442"
+                  fill="none" stroke="#d48b8e" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Upward nick arrow on bottom strand -->
+            <polygon points="486,422 504,422 495,406" fill="#b85354"/>
+            <text x="536" y="528" text-anchor="middle" class="svg-variant-title" fill="#c26a6e">nicking sgRNA</text>
+            <text x="536" y="548" text-anchor="middle" class="svg-variant-desc">PE3 &amp; PE5: Additional nicking sgRNA</text>
+            <text x="536" y="566" text-anchor="middle" class="svg-variant-desc">to nick opposite (unedited) strand</text>
+          </g>
+          <text id="lbl-final-dna" x="600" y="294" text-anchor="middle" class="svg-label" fill="#235f52" opacity="0">DNA with permanently incorporated edit</text>
+        </g>
+
+        <!-- LAYER 10: Stage 7 Summary Toolkit Cards -->
+        <g id="g-summary" opacity="0">
+          <!-- Title inside stage -->
+          <text x="640" y="136" text-anchor="middle" class="svg-label" style="font-size:20px;">Prime Editing Enhancements (PE2 → PE7)</text>
+          <!-- 5 compact color-coded cards matching journal palette -->
+          <!-- Card 1: epegRNA -->
+          <g transform="translate(55, 455)">
+            <rect width="218" height="145" rx="12" fill="#fff8f5" stroke="#e07a47" stroke-width="2"/>
+            <circle cx="24" cy="28" r="9" fill="#e07a47"/>
+            <text x="42" y="34" class="svg-variant-title" fill="#c85f2b">epegRNA</text>
+            <text x="16" y="64" class="svg-variant-desc">3′ structured RNA motif</text>
+            <text x="16" y="84" class="svg-variant-desc">protects pegRNA from</text>
+            <text x="16" y="104" class="svg-variant-desc">exonuclease degradation.</text>
+          </g>
+          <!-- Card 2: PE3 / PE5 -->
+          <g transform="translate(293, 455)">
+            <rect width="218" height="145" rx="12" fill="#fdf6f6" stroke="#d48b8e" stroke-width="2"/>
+            <circle cx="24" cy="28" r="9" fill="#d48b8e"/>
+            <text x="42" y="34" class="svg-variant-title" fill="#b45a5e">PE3 &amp; PE5</text>
+            <text x="16" y="64" class="svg-variant-desc">Secondary nicking sgRNA</text>
+            <text x="16" y="84" class="svg-variant-desc">nicks opposite strand to</text>
+            <text x="16" y="104" class="svg-variant-desc">favor edit incorporation.</text>
+          </g>
+          <!-- Card 3: PE4 / PE5 -->
+          <g transform="translate(531, 455)">
+            <rect width="218" height="145" rx="12" fill="#f8f6fc" stroke="#9d8ec7" stroke-width="2"/>
+            <circle cx="24" cy="28" r="9" fill="#9d8ec7"/>
+            <text x="42" y="34" class="svg-variant-title" fill="#6f5fa0">PE4 &amp; PE5</text>
+            <text x="16" y="64" class="svg-variant-desc">Transient MLH1dn</text>
+            <text x="16" y="84" class="svg-variant-desc">expression inhibits MMR</text>
+            <text x="16" y="104" class="svg-variant-desc">reversion of the edit.</text>
+          </g>
+          <!-- Card 4: PE6 -->
+          <g transform="translate(769, 455)">
+            <rect width="218" height="145" rx="12" fill="#f4f8fd" stroke="#74a3d8" stroke-width="2"/>
+            <circle cx="24" cy="28" r="9" fill="#74a3d8"/>
+            <text x="42" y="34" class="svg-variant-title" fill="#3f73b0">PE6</text>
+            <text x="16" y="64" class="svg-variant-desc">Evolved compact RT and</text>
+            <text x="16" y="84" class="svg-variant-desc">enhanced Cas9 variants</text>
+            <text x="16" y="104" class="svg-variant-desc">boost efficiency &amp; delivery.</text>
+          </g>
+          <!-- Card 5: PE7 -->
+          <g transform="translate(1007, 455)">
+            <rect width="218" height="145" rx="12" fill="#fdf5f5" stroke="#c96a6b" stroke-width="2"/>
+            <circle cx="24" cy="28" r="9" fill="#c96a6b"/>
+            <text x="42" y="34" class="svg-variant-title" fill="#b04d4e">PE7</text>
+            <text x="16" y="64" class="svg-variant-desc">RNA-binding La(1–194)</text>
+            <text x="16" y="84" class="svg-variant-desc">fusion further stabilizes</text>
+            <text x="16" y="104" class="svg-variant-desc">the pegRNA 3′ end.</text>
+          </g>
+        </g>
+
+        <!-- Bottom Progress Bar & Citation Footer -->
+        <g id="footer-bar">
+          <rect x="0" y="666" width="1280" height="54" fill="#f8fafc"/>
+          <line x1="0" y1="666" x2="1280" y2="666" stroke="#e2e8f0" stroke-width="1.5"/>
+          <!-- Subtle progress line inside stage -->
+          <rect x="0" y="664" width="1280" height="3" fill="#e2e8f0"/>
+          <rect id="stage-progress-fill" x="0" y="664" width="0" height="3" fill="#2e7d6b"/>
+
+          <!-- Citation -->
+          <text x="34" y="698" class="svg-cite">
+            Adapted from
+            <a href="https://doi.org/10.1038/s12276-025-01463-8" target="_blank" rel="noopener">
+              <tspan class="svg-cite-link">https://doi.org/10.1038/s12276-025-01463-8</tspan>
+            </a>
+          </text>
+
+          <!-- Compact color key on bottom right -->
+          <g transform="translate(765, 686)">
+            <rect x="0" y="0" width="14" height="14" rx="4" fill="#c5c9cc" stroke="#94a3b8"/>
+            <text x="20" y="12" class="svg-cite">nCas9</text>
+            <rect x="70" y="0" width="14" height="14" rx="4" fill="#c274b8"/>
+            <text x="90" y="12" class="svg-cite">RT</text>
+            <rect x="122" y="0" width="14" height="14" rx="4" fill="#2e7d6b"/>
+            <text x="142" y="12" class="svg-cite">pegRNA / Edit</text>
+            <rect x="236" y="0" width="14" height="14" rx="4" fill="#c7d2e6" stroke="#475569"/>
+            <text x="256" y="12" class="svg-cite">PAM</text>
+            <rect x="298" y="0" width="14" height="14" rx="4" fill="#e07a47"/>
+            <text x="318" y="12" class="svg-cite">epegRNA</text>
+            <rect x="386" y="0" width="14" height="14" rx="4" fill="#9d8ec7"/>
+            <text x="406" y="12" class="svg-cite">MLH1dn</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Playback & Exploration Controls -->
+  <div class="controls">
+    <div class="scrubber-row">
+      <div class="time-readout" id="time-readout">0:00.0 / 0:36.0</div>
+      <div class="scrubber-track">
+        <div class="chapter-ticks" id="chapter-ticks"></div>
+        <input type="range" id="scrubber" min="0" max="36" step="0.02" value="0" aria-label="Timeline scrubber"/>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <div class="btn-group">
+        <button id="btn-play" class="primary">▶ Play</button>
+        <button id="btn-prev" title="Previous step (Left Arrow)">⏮ Prev</button>
+        <button id="btn-next" title="Next step (Right Arrow)">Next ⏭</button>
+        <button id="btn-restart" title="Restart from 0:00">↺ Restart</button>
+        <button id="btn-zoom" title="Vector zoom on animation only &amp; hide header/footer (Z)">🔍 Zoom</button>
+        <select id="speed-select" title="Playback speed">
+          <option value="0.5">0.5×</option>
+          <option value="0.75">0.75×</option>
+          <option value="1" selected>1.0×</option>
+          <option value="1.5">1.5×</option>
+          <option value="2">2.0×</option>
+        </select>
+      </div>
+
+      <div class="btn-group">
+        <label class="toggle">
+          <input type="checkbox" id="chk-proteins" checked />
+          Show Proteins
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="chk-variants" checked />
+          Show PE Variants (epegRNA, PE3–PE7)
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="chk-labels" checked />
+          Detailed Labels
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="chk-loop" />
+          Loop
+        </label>
+      </div>
+    </div>
+
+    <div class="chapters-bar" id="chapters-bar"></div>
+  </div>
+
+  <!-- Timing & YouTube Chapters Inspector -->
+  <details class="inspector">
+    <summary>Timing &amp; YouTube Chapter Timestamps Inspector</summary>
+    <div class="inspector-grid">
+      <div>
+        <table class="timing-table">
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Chapter Title</th>
+              <th>Duration (s)</th>
+            </tr>
+          </thead>
+          <tbody id="timing-tbody"></tbody>
+        </table>
+      </div>
+      <div class="yt-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:13px;">YouTube Description Chapters</strong>
+          <button id="btn-copy-yt" style="padding:4px 10px; font-size:12px;">Copy Timestamps</button>
+        </div>
+        <pre id="yt-chapters-pre"></pre>
+        <div class="hint">Keyboard shortcuts: <b>Space</b> = Play/Pause, <b>← / →</b> = Prev/Next step, <b>Z</b> = Toggle Zoom (animation only). Adjust durations on the left to test pacing before recording.</div>
+      </div>
+    </div>
+  </details>
+</div>
+
+<script>
+(() => {
+  // ==================== STAGE DEFINITIONS ====================
+  const STAGES = [
+    {
+      id: "prelude",
+      short: "1. Classic Cas9 (DSB)",
+      title: "Prelude: Classic CRISPR-Cas9 (Double-Strand Break)",
+      subtitle: "Wild-type Cas9 + sgRNA cuts both strands (RuvC & HNH), creating a double-strand break (DSB).",
+      duration: 6.0
+    },
+    {
+      id: "target",
+      short: "2. Editor Assembly",
+      title: "Prime Editor Assembly & Target DNA Binding",
+      subtitle: "Modified nCas9 (H840A)–RT first binds the pegRNA, then engages the target dsDNA.",
+      duration: 5.5
+    },
+    {
+      id: "nicking",
+      short: "3. Non-Target Nick",
+      title: "Single-Strand Nicking (Non-Target Strand Only)",
+      subtitle: "Because H840A inactivates HNH, nCas9 nicks only the non-target strand—avoiding a DSB.",
+      duration: 4.0
+    },
+    {
+      id: "rt",
+      short: "4. PBS & RT Synthesis",
+      title: "PBS Hybridization & Reverse Transcription",
+      subtitle: "The nicked 3′ DNA end binds the pegRNA PBS, priming reverse transcription of the intended edit.",
+      duration: 6.5
+    },
+    {
+      id: "flap",
+      short: "5. Flap Equilibration",
+      title: "3′ Flap ⇌ 5′ Flap Equilibration",
+      subtitle: "After editor dissociation, the edited 3′ flap competes with the original 5′ strand for duplex annealing.",
+      duration: 6.0
+    },
+    {
+      id: "excision",
+      short: "6. Excision & MMR",
+      title: "5′ Flap Excision, Ligation & MMR Inhibition",
+      subtitle: "Excising the 5′ flap and ligating forms a heteroduplex; MLH1dn (PE4/PE5) blocks MMR reversion.",
+      duration: 6.0
+    },
+    {
+      id: "resolve",
+      short: "7. Opposite Nick & Edit",
+      title: "Heteroduplex Resolution (PE3/PE5 Nicking)",
+      subtitle: "Nicking the unedited opposite strand directs DNA repair to copy the edit onto both strands.",
+      duration: 5.5
+    },
+    {
+      id: "summary",
+      short: "8. PE2–PE7 Summary",
+      title: "Incorporated Edit & Prime Editor Variants",
+      subtitle: "Successive engineering upgrades (epegRNA, PE3–PE7) improve stability, efficiency, and delivery.",
+      duration: 5.0
+    }
+  ];
+
+  // ==================== STATE ====================
+  let currentTime = 0;
+  let playing = false;
+  let speed = 1.0;
+  let showProteins = true;
+  let showVariants = true;
+  let showLabels = true;
+  let loopEnabled = false;
+  let zoomed = false;
+  let lastFrameTs = null;
+
+  // ==================== DOM REFS ====================
+  const el = (id) => document.getElementById(id);
+  const stageSvg = el("stage");
+  const headerBar = el("header-bar");
+  const footerBar = el("footer-bar");
+  const scrubber = el("scrubber");
+  const timeReadout = el("time-readout");
+  const btnPlay = el("btn-play");
+  const btnPrev = el("btn-prev");
+  const btnNext = el("btn-next");
+  const btnRestart = el("btn-restart");
+  const btnZoom = el("btn-zoom");
+  const speedSelect = el("speed-select");
+  const chkProteins = el("chk-proteins");
+  const chkVariants = el("chk-variants");
+  const chkLabels = el("chk-labels");
+  const chkLoop = el("chk-loop");
+  const chaptersBar = el("chapters-bar");
+  const chapterTicks = el("chapter-ticks");
+  const timingTbody = el("timing-tbody");
+  const ytPre = el("yt-chapters-pre");
+  const btnCopyYt = el("btn-copy-yt");
+
+  // SVG elements
+  const stepBadgeText = el("step-badge-text");
+  const stageTitle = el("stage-title");
+  const stageSubtitle = el("stage-subtitle");
+  const stageProgressFill = el("stage-progress-fill");
+
+  const gCas9 = el("g-cas9");
+  const cas9RtLinker = el("cas9-rt-linker");
+  const lblCas9Name = el("lbl-cas9-name");
+  const gCas9Pe6Sub = el("g-cas9-pe6-sub");
+  const gRt = el("g-rt");
+  const rtBody = el("rt-body");
+  const gRtLabels = el("g-rt-labels");
+  const rtLeader = el("rt-leader");
+  const rtWtLabel = el("rt-wt-label");
+  const rtPe6Label = el("rt-pe6-label");
+  const gRtActive = el("g-rt-active");
+  const gLaProtein = el("g-la-protein");
+
+  const gDna = el("g-dna");
+  const dnaBottom = el("dna-bottom");
+  const dnaTopLeft = el("dna-top-left");
+  const dnaTopRight = el("dna-top-right");
+  const dnaRtSynth = el("dna-rt-synth");
+  const dna3Flap = el("dna-3flap");
+  const dna5Flap = el("dna-5flap");
+  const gEditTop = el("g-edit-top");
+  const editTopBorder = el("edit-top-border");
+  const editTopFill = el("edit-top-fill");
+  const gEditBottom = el("g-edit-bottom");
+  const gPam = el("g-pam");
+  const lblTargetDna = el("lbl-target-dna");
+
+  const gPegrna = el("g-pegrna");
+  const gClassicSgrna = el("g-classic-sgrna");
+  const gPegrnaPlain3 = el("g-pegrna-plain3");
+  const gEpegrna = el("g-epegrna");
+  const gPbsCallout = el("g-pbs-callout");
+  const gNickMarker = el("g-nick-marker");
+  const lblTopNick = el("lbl-top-nick");
+  const gHnhNickMarker = el("g-hnh-nick-marker");
+  const gDsbBadge = el("g-dsb-badge");
+  const gFlapLabels = el("g-flap-labels");
+  const lblFlapState = el("lbl-flap-state");
+  const lblFlap3End = el("lbl-flap-3end");
+  const lblFlap5End = el("lbl-flap-5end");
+  const gEquilBadge = el("g-equil-badge");
+  const gExcisionMarker = el("g-excision-marker");
+  const gNickIndicator = el("g-nick-indicator");
+  const gMmrBranch = el("g-mmr-branch");
+  const gMlh1dn = el("g-mlh1dn");
+  const gPe3Nick = el("g-pe3-nick");
+  const lblFinalDna = el("lbl-final-dna");
+  const gSummary = el("g-summary");
+
+  // ==================== MATH & EASING HELPERS ====================
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => {
+    t = clamp(t);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  };
+  const seg = (p, a, b) => ease((p - a) / (b - a));
+
+  function lerpColor(hexA, hexB, t) {
+    t = clamp(t);
+    const a = parseInt(hexA.slice(1), 16);
+    const b = parseInt(hexB.slice(1), 16);
+    const r = Math.round(lerp((a >> 16) & 255, (b >> 16) & 255, t));
+    const g = Math.round(lerp((a >> 8) & 255, (b >> 8) & 255, t));
+    const bl = Math.round(lerp(a & 255, b & 255, t));
+    return `rgb(${r},${g},${bl})`;
+  }
+
+  function totalDuration() {
+    return STAGES.reduce((s, st) => s + st.duration, 0);
+  }
+
+  function getStageStarts() {
+    const starts = [];
+    let acc = 0;
+    for (const st of STAGES) {
+      starts.push(acc);
+      acc += st.duration;
+    }
+    return starts;
+  }
+
+  function getStageAt(t) {
+    let acc = 0;
+    for (let i = 0; i < STAGES.length; i++) {
+      const end = acc + STAGES[i].duration;
+      if (t < end || i === STAGES.length - 1) {
+        return { index: i, stage: STAGES[i], local: clamp((t - acc) / STAGES[i].duration) };
+      }
+      acc = end;
+    }
+  }
+
+  function fmtTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    const d = Math.floor((sec % 1) * 10);
+    return `${m}:${String(s).padStart(2, "0")}.${d}`;
+  }
+
+  function fmtYtTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  // ==================== BUILD UI CONTROLS ====================
+  function rebuildTimelineUI() {
+    const total = totalDuration();
+    const starts = getStageStarts();
+    scrubber.max = total.toFixed(2);
+
+    // Chapter ticks
+    chapterTicks.innerHTML = "";
+    starts.forEach((s, i) => {
+      if (i === 0) return;
+      const tick = document.createElement("div");
+      tick.className = "chapter-tick";
+      tick.style.left = `${(s / total) * 100}%`;
+      chapterTicks.appendChild(tick);
+    });
+
+    // Chapter pills
+    chaptersBar.innerHTML = "";
+    STAGES.forEach((st, i) => {
+      const b = document.createElement("button");
+      b.className = "chapter-btn";
+      b.textContent = st.short;
+      b.dataset.idx = i;
+      b.addEventListener("click", () => {
+        currentTime = getStageStarts()[i];
+        render();
+      });
+      chaptersBar.appendChild(b);
+    });
+
+    // Timing table
+    timingTbody.innerHTML = "";
+    STAGES.forEach((st, i) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><b>${i + 1}</b></td>
+        <td>${st.title}</td>
+        <td><input type="number" min="1.5" max="20" step="0.5" value="${st.duration}" data-idx="${i}"></td>
+      `;
+      tr.querySelector("input").addEventListener("change", (e) => {
+        const val = Math.max(1.5, Math.min(20, parseFloat(e.target.value) || 4));
+        STAGES[i].duration = val;
+        currentTime = Math.min(currentTime, totalDuration());
+        rebuildTimelineUI();
+        render();
+      });
+      timingTbody.appendChild(tr);
+    });
+
+    // YouTube chapters text
+    const lines = STAGES.map((st, i) => `${fmtYtTime(starts[i])} ${st.title}`);
+    ytPre.textContent = lines.join("\n");
+  }
+
+  // ==================== RENDER FRAME AT currentTime ====================
+  function render() {
+    const total = totalDuration();
+    const { index, stage, local } = getStageAt(currentTime);
+
+    // Header & progress
+    stepBadgeText.textContent = `STEP ${index + 1} / ${STAGES.length}`;
+    stageTitle.textContent = stage.title;
+    stageSubtitle.textContent = stage.subtitle;
+    stageProgressFill.setAttribute("width", (1280 * clamp(currentTime / total)).toFixed(1));
+    timeReadout.textContent = `${fmtTime(currentTime)} / ${fmtTime(total)}`;
+    scrubber.value = currentTime.toFixed(2);
+
+    // Highlight current chapter pill
+    chaptersBar.querySelectorAll(".chapter-btn").forEach((b, i) => {
+      b.classList.toggle("current", i === index);
+    });
+
+    // Visibility of protein, variant & detail classes
+    document.querySelectorAll(".protein-layer, .variant-layer").forEach((node) => {
+      const hideForProtein = node.classList.contains("protein-layer") && !showProteins;
+      const hideForVariant = node.classList.contains("variant-layer") && !showVariants;
+      node.style.display = (hideForProtein || hideForVariant) ? "none" : "";
+    });
+    document.querySelectorAll(".detail-label").forEach((node) => {
+      node.style.display = showLabels ? "" : "none";
+    });
+    gPegrnaPlain3.setAttribute("opacity", showVariants ? "0" : "1");
+
+    // Reset all transient groups before computing current stage
+    gDna.setAttribute("opacity", "1");
+    gDna.setAttribute("transform", "translate(0,0)");
+    gCas9.setAttribute("opacity", "0");
+    gCas9.setAttribute("transform", "translate(0,0)");
+    cas9RtLinker.setAttribute("opacity", "1");
+    lblCas9Name.textContent = "nCas9 (H840A)";
+    gCas9Pe6Sub.setAttribute("opacity", "1");
+    gRt.setAttribute("opacity", "0");
+    gRt.setAttribute("transform", "translate(438,200)");
+    gRtLabels.setAttribute("opacity", "0");
+    rtLeader.setAttribute("opacity", "0");
+    gRtActive.setAttribute("opacity", "0");
+    rtBody.setAttribute("fill", "#c274b8");
+    rtBody.setAttribute("stroke", "#9e5495");
+    rtWtLabel.setAttribute("opacity", "1");
+    rtWtLabel.setAttribute("transform", "translate(362, 152)");
+    rtWtLabel.querySelectorAll("text").forEach((t) => t.setAttribute("text-anchor", "end"));
+    rtPe6Label.setAttribute("opacity", "0");
+    gLaProtein.setAttribute("opacity", "0");
+    gPegrna.setAttribute("opacity", "0");
+    gPegrna.setAttribute("transform", "translate(0,0)");
+    gClassicSgrna.setAttribute("opacity", "0");
+    gClassicSgrna.setAttribute("transform", "translate(0,0)");
+    gPbsCallout.setAttribute("opacity", "0");
+    gNickMarker.setAttribute("opacity", "0");
+    lblTopNick.textContent = "non-target nick";
+    gHnhNickMarker.setAttribute("opacity", "0");
+    gDsbBadge.setAttribute("opacity", "0");
+    dnaRtSynth.setAttribute("opacity", "0");
+    dna3Flap.setAttribute("opacity", "0");
+    dna5Flap.setAttribute("opacity", "0");
+    gEditTop.setAttribute("opacity", "0");
+    gEditTop.setAttribute("transform", "");
+    gEditBottom.setAttribute("opacity", "0");
+    gFlapLabels.setAttribute("opacity", "0");
+    lblFlap3End.setAttribute("opacity", "0");
+    lblFlap5End.setAttribute("opacity", "0");
+    gEquilBadge.setAttribute("opacity", "0");
+    gExcisionMarker.setAttribute("opacity", "0");
+    gNickIndicator.setAttribute("opacity", "0");
+    gMmrBranch.setAttribute("opacity", "0");
+    gMlh1dn.setAttribute("opacity", "0");
+    gPe3Nick.setAttribute("opacity", "0");
+    lblFinalDna.setAttribute("opacity", "0");
+    gSummary.setAttribute("opacity", "0");
+    lblTargetDna.setAttribute("opacity", "0");
+
+    // Restore default polarity label X
+    el("lbl-5-tl").setAttribute("x", "248");
+    el("lbl-3-bl").setAttribute("x", "248");
+    el("lbl-3-tr").setAttribute("x", "952");
+    el("lbl-5-br").setAttribute("x", "952");
+
+    // Default flat DNA coordinates (yTop = 342, yBot = 398)
+    let yShift = 0;
+    let rLoop = 0;       // 0 = flat duplex, 1 = open R-loop
+    let nickGap = 0;     // 0 = intact, 1 = nicked gap at x=598
+    let pamX = 745;
+
+    // ---------- PRELUDE: Classic CRISPR-Cas9 (Double-Strand Break) ----------
+    if (stage.id === "prelude") {
+      const bindT = seg(local, 0.0, 0.24);
+      const cutT = seg(local, 0.28, 0.46);
+      const dsbT = seg(local, 0.48, 0.72);
+      const departT = seg(local, 0.76, 1.0);
+
+      const dropY = lerp(-42, 0, bindT);
+      const fadeOut = (1 - dsbT * 0.72) * (1 - departT);
+
+      // Wild-type Cas9 (no RT, no linker)
+      cas9RtLinker.setAttribute("opacity", "0");
+      lblCas9Name.textContent = "Wild-type Cas9 (RuvC + HNH active)";
+      gCas9Pe6Sub.setAttribute("opacity", "0");
+      gCas9.setAttribute("opacity", (bindT * fadeOut).toFixed(2));
+      gCas9.setAttribute("transform", `translate(0, ${dropY.toFixed(1)})`);
+
+      // Standard sgRNA (no 3' PBS/edit extension)
+      gClassicSgrna.setAttribute("opacity", (bindT * fadeOut).toFixed(2));
+      gClassicSgrna.setAttribute("transform", `translate(0, ${dropY.toFixed(1)})`);
+
+      // Both nick markers flash simultaneously (RuvC top + HNH bottom)
+      const nickMarkOp = seg(local, 0.26, 0.36) * (1 - seg(local, 0.54, 0.66));
+      lblTopNick.textContent = "RuvC nick (non-target)";
+      gNickMarker.setAttribute("opacity", nickMarkOp.toFixed(2));
+      gNickMarker.setAttribute("transform", `translate(598, ${lerp(232, 250, cutT).toFixed(1)})`);
+      gHnhNickMarker.setAttribute("opacity", nickMarkOp.toFixed(2));
+      gHnhNickMarker.setAttribute("transform", `translate(598, ${lerp(394, 412, cutT).toFixed(1)})`);
+
+      // Double-strand break geometry: both strands cleave at x=598, ends re-anneal flat, then drift apart and fade out
+      const curRLoop = bindT * (1 - dsbT);
+      const shiftOut = dsbT * 18 + departT * 150;
+      const breakHalfGap = cutT * 10 + dsbT * 22 + departT * 150;
+      const topY = 342;
+      const botY = 398;
+      const bulgeTop = lerp(topY, 274, curRLoop);
+      const bulgeBot = lerp(botY, 428, curRLoop);
+
+      gDna.setAttribute("opacity", (1 - departT).toFixed(2));
+      dnaTopLeft.setAttribute("d",
+        `M ${(270 - shiftOut).toFixed(1)} ${topY} L ${(440 - shiftOut).toFixed(1)} ${topY} L ${(470 - shiftOut).toFixed(1)} ${bulgeTop.toFixed(1)} L ${(598 - breakHalfGap).toFixed(1)} ${bulgeTop.toFixed(1)}`
+      );
+      dnaTopRight.setAttribute("d",
+        `M ${(598 + breakHalfGap).toFixed(1)} ${bulgeTop.toFixed(1)} L ${(645 + shiftOut).toFixed(1)} ${bulgeTop.toFixed(1)} L ${(675 + shiftOut).toFixed(1)} ${topY} L ${(930 + shiftOut).toFixed(1)} ${topY}`
+      );
+      dnaBottom.setAttribute("d",
+        `M ${(270 - shiftOut).toFixed(1)} ${botY} L ${(440 - shiftOut).toFixed(1)} ${botY} L ${(470 - shiftOut).toFixed(1)} ${bulgeBot.toFixed(1)} L ${(598 - breakHalfGap).toFixed(1)} ${bulgeBot.toFixed(1)} ` +
+        `M ${(598 + breakHalfGap).toFixed(1)} ${bulgeBot.toFixed(1)} L ${(645 + shiftOut).toFixed(1)} ${bulgeBot.toFixed(1)} L ${(675 + shiftOut).toFixed(1)} ${botY} L ${(930 + shiftOut).toFixed(1)} ${botY}`
+      );
+      gPam.setAttribute("transform", `translate(${(pamX + shiftOut).toFixed(1)}, ${topY})`);
+      el("lbl-5-tl").setAttribute("x", (248 - shiftOut).toFixed(1));
+      el("lbl-3-bl").setAttribute("x", (248 - shiftOut).toFixed(1));
+      el("lbl-3-tr").setAttribute("x", (952 + shiftOut).toFixed(1));
+      el("lbl-5-br").setAttribute("x", (952 + shiftOut).toFixed(1));
+
+      // DSB callout badge fades in on break, fades out with departing DNA
+      gDsbBadge.setAttribute("opacity", (seg(local, 0.52, 0.68) * (1 - departT)).toFixed(2));
+    }
+
+    // ---------- STAGE 2: Prime Editor Assembly (nCas9-RT -> +pegRNA -> +dsDNA) ----------
+    else if (stage.id === "target") {
+      const cas9T = seg(local, 0.0, 0.26);
+      const pegT = seg(local, 0.28, 0.56);
+      const dnaT = seg(local, 0.58, 0.86);
+      const rLoopT = seg(local, 0.68, 0.94);
+
+      // 1. Modified nCas9 (H840A) + fused RT appear
+      const cas9DropY = lerp(-28, 0, cas9T);
+      gCas9.setAttribute("opacity", cas9T.toFixed(2));
+      gCas9.setAttribute("transform", `translate(0, ${cas9DropY.toFixed(1)})`);
+      gRt.setAttribute("opacity", cas9T.toFixed(2));
+      gRt.setAttribute("transform", `translate(438, ${(200 + cas9DropY).toFixed(1)})`);
+      gRtLabels.setAttribute("opacity", cas9T.toFixed(2));
+      updateCas9RtLinker(438, 200);
+
+      // 2. pegRNA glides in and binds nCas9
+      gPegrna.setAttribute("opacity", pegT.toFixed(2));
+      gPegrna.setAttribute("transform", `translate(${lerp(60, 0, pegT).toFixed(1)}, ${lerp(-24, 0, pegT).toFixed(1)})`);
+
+      // 3. Target dsDNA enters and docks, opening the R-loop
+      gDna.setAttribute("opacity", dnaT.toFixed(2));
+      gDna.setAttribute("transform", `translate(0, ${lerp(56, 0, dnaT).toFixed(1)})`);
+      setDuplex(rLoopT, 0, 0, pamX);
+    }
+
+    // ---------- STAGE 3: Non-Target Strand Nicking (Single Nick Only) ----------
+    else if (stage.id === "nicking") {
+      const nickT = seg(local, 0.20, 0.62);
+      rLoop = 1;
+      nickGap = nickT;
+
+      gCas9.setAttribute("opacity", "1");
+      gRt.setAttribute("opacity", "1");
+      gRt.setAttribute("transform", "translate(438, 200)");
+      gRtLabels.setAttribute("opacity", "1");
+      updateCas9RtLinker(438, 200);
+      gPegrna.setAttribute("opacity", "1");
+
+      // Single non-target nick marker flashes in
+      const markerOp = seg(local, 0.14, 0.30) * (1 - seg(local, 0.86, 1.0) * 0.35);
+      lblTopNick.textContent = "RuvC nick only (non-target)";
+      gNickMarker.setAttribute("opacity", markerOp.toFixed(2));
+      gNickMarker.setAttribute("transform", `translate(598, ${lerp(232, 250, nickT).toFixed(1)})`);
+
+      setDuplex(rLoop, nickGap, 0, pamX);
+    }
+
+    // ---------- STAGE 4: PBS Binding & Reverse Transcription ----------
+    else if (stage.id === "rt") {
+      rLoop = 1;
+      nickGap = 1;
+      const pbsT = seg(local, 0.0, 0.26);
+      const synthT = seg(local, 0.26, 0.80);
+      const varT = seg(local, 0.62, 0.90);
+
+      gCas9.setAttribute("opacity", "1");
+      gPegrna.setAttribute("opacity", "1");
+      gRt.setAttribute("opacity", "1");
+      gRtLabels.setAttribute("opacity", "1");
+
+      // Active-site tracking: RT glides from docked (438, 200) to PBS primer 3' end (608, 206),
+      // then tracks the growing 3' nucleotide rightward along the pegRNA template to (742, 206)
+      const growingEndX = lerp(608, 742, synthT);
+      const rtX = pbsT < 1 ? lerp(438, 608, pbsT) : growingEndX;
+      const rtY = lerp(200, 206, pbsT);
+      gRt.setAttribute("transform", `translate(${rtX.toFixed(1)}, ${rtY.toFixed(1)})`);
+      updateCas9RtLinker(rtX, rtY);
+
+      // Active-site tracker dot sits right on the newly incorporated 3' nucleotide (growingEndX, 212)
+      const activeDotOp = seg(local, 0.22, 0.30) * (1 - seg(local, 0.88, 0.98) * 0.5);
+      gRtActive.setAttribute("opacity", activeDotOp.toFixed(2));
+      gRtActive.setAttribute("transform", `translate(${growingEndX.toFixed(1)}, 212)`);
+
+      // Keep WT RT label on left until RT moves right, then dock PE6/WT label on right with leader line
+      if (showVariants) {
+        const strokeCol = lerpColor("#9e5495", "#4b83c3", varT);
+        rtBody.setAttribute("fill", lerpColor("#c274b8", "#74a3d8", varT));
+        rtBody.setAttribute("stroke", strokeCol);
+        gRtActive.querySelector("circle").setAttribute("stroke", strokeCol);
+        rtWtLabel.setAttribute("opacity", (1 - Math.max(pbsT * 0.9, varT)).toFixed(2));
+        rtPe6Label.setAttribute("opacity", varT.toFixed(2));
+        rtLeader.setAttribute("opacity", (varT * 0.8).toFixed(2));
+        rtLeader.setAttribute("x1", (rtX + 44).toFixed(1));
+        rtLeader.setAttribute("y1", (rtY - 22).toFixed(1));
+        rtLeader.setAttribute("x2", "852");
+        rtLeader.setAttribute("y2", "158");
+        gLaProtein.setAttribute("opacity", varT.toFixed(2));
+      } else {
+        // Without variants, keep WT RT label smoothly tracking right of RT once it crosses PBS
+        rtWtLabel.setAttribute("opacity", "1");
+        const wtX = lerp(362, 860, pbsT);
+        rtWtLabel.setAttribute("transform", `translate(${wtX.toFixed(1)}, 152)`);
+        rtWtLabel.querySelectorAll("text").forEach((t) => t.setAttribute("text-anchor", pbsT > 0.5 ? "start" : "end"));
+      }
+
+      // Non-target strand swings up to hybridize with PBS at (568..608, 212) and elongates to growingEndX
+      setDuplexWithPbs(pbsT, synthT, pamX);
+      gPbsCallout.setAttribute("opacity", pbsT.toFixed(2));
+
+      // Edit pill grows progressively on the newly synthesized DNA strand as RT passes x = 631..693 (outer 620..704)
+      if (growingEndX > 632) {
+        const editEnd = Math.min(growingEndX - 11, 693);
+        const op = clamp((growingEndX - 632) / 14);
+        setEditTopPath(`M 631 212 L ${Math.max(631.5, editEnd).toFixed(1)} 212`, op);
+      }
+    }
+
+    // ---------- STAGE 5: Flap Equilibration (3' flap <-> 5' flap, constant length branch migration) ----------
+    else if (stage.id === "flap") {
+      const dissocT = seg(local, 0.0, 0.24);
+      // Editor fades & lifts out from its final Stage 3 position (742, 206)
+      const edOp = 1 - dissocT;
+      if (edOp > 0.01) {
+        const liftY = lerp(0, -45, dissocT);
+        gCas9.setAttribute("opacity", edOp.toFixed(2));
+        gCas9.setAttribute("transform", `translate(0, ${liftY.toFixed(1)})`);
+        gRt.setAttribute("opacity", edOp.toFixed(2));
+        gRt.setAttribute("transform", `translate(742, ${(206 + liftY).toFixed(1)})`);
+        updateCas9RtLinker(742, 206);
+        gRtLabels.setAttribute("opacity", edOp.toFixed(2));
+        gPegrna.setAttribute("opacity", edOp.toFixed(2));
+        gPegrna.setAttribute("transform", `translate(0, ${liftY.toFixed(1)})`);
+        if (showVariants) {
+          rtBody.setAttribute("fill", "#74a3d8");
+          rtBody.setAttribute("stroke", "#4b83c3");
+          rtWtLabel.setAttribute("opacity", "0");
+          rtPe6Label.setAttribute("opacity", edOp.toFixed(2));
+          gLaProtein.setAttribute("opacity", edOp.toFixed(2));
+        }
+      }
+
+      // Smooth branch migration equilibration: 0 = 3' flap up, 1 = 5' flap up
+      let eq = 0;
+      if (local < 0.30) eq = 0;
+      else if (local < 0.64) eq = ease((local - 0.30) / 0.34);
+      else if (local < 0.78) eq = 1 - 0.28 * Math.sin(((local - 0.64) / 0.14) * Math.PI);
+      else eq = 1;
+
+      renderFlapState(eq, 0, 0, pamX);
+
+      gFlapLabels.setAttribute("opacity", seg(local, 0.14, 0.28).toFixed(2));
+      gEquilBadge.setAttribute("opacity", seg(local, 0.26, 0.40).toFixed(2));
+      if (eq < 0.25) lblFlapState.textContent = "3′ flap intermediate";
+      else if (eq > 0.75) lblFlapState.textContent = "5′ flap intermediate";
+      else lblFlapState.textContent = "Branch migration (constant base pairs)";
+    }
+
+    // ---------- STAGE 6: 5' Flap Excision, Ligation & MMR ----------
+    else if (stage.id === "excision") {
+      const excT = seg(local, 0.08, 0.36);
+      const ligT = seg(local, 0.34, 0.52);
+      const mmrT = seg(local, 0.44, 0.68);
+      const mlhT = seg(local, 0.64, 0.86);
+
+      renderFlapState(1, excT, ligT, pamX);
+
+      // Excision marker flashes while cutting 5' flap at x=650
+      const markOp = seg(local, 0.04, 0.16) * (1 - seg(local, 0.32, 0.44));
+      gExcisionMarker.setAttribute("opacity", markOp.toFixed(2));
+
+      // Label updates to Heteroduplex intermediate
+      gFlapLabels.setAttribute("opacity", "1");
+      lblFlapState.textContent = ligT < 0.7 ? "5′ flap excision & ligation" : "Heteroduplex intermediate";
+      lblFlapState.setAttribute("y", "448");
+
+      // MMR branch + MLH1dn inhibitor
+      gMmrBranch.setAttribute("opacity", mmrT.toFixed(2));
+      gMlh1dn.setAttribute("opacity", mlhT.toFixed(2));
+    }
+
+    // ---------- STAGE 7: Opposite-Strand Nicking (PE3/PE5) & Resolution ----------
+    else if (stage.id === "resolve") {
+      const nickInT = seg(local, 0.05, 0.34);
+      const repairT = seg(local, 0.45, 0.78);
+      const nickOutT = seg(local, 0.72, 0.94);
+
+      // Flat duplex with top edit already ligated
+      dnaTopLeft.setAttribute("d", "M 270 342 L 600 342");
+      dnaTopRight.setAttribute("d", "M 600 342 L 930 342");
+
+      // Bottom strand briefly shows a nick at x=495 before repair seals it
+      const botGap = nickInT * (1 - repairT) * 10;
+      dnaBottom.setAttribute("d", `M 270 398 L ${(495 - botGap).toFixed(1)} 398 M ${(495 + botGap).toFixed(1)} 398 L 930 398`);
+
+      gPam.setAttribute("transform", `translate(${pamX}, 342)`);
+      setEditTopPath("M 549 342 L 611 342", 1);
+
+      // Bottom edit fades in during repair
+      gEditBottom.setAttribute("opacity", repairT.toFixed(2));
+      gEditBottom.setAttribute("transform", "translate(580, 398)");
+
+      // PE3 nicking sgRNA
+      gPe3Nick.setAttribute("opacity", (nickInT * (1 - nickOutT * 0.35)).toFixed(2));
+      lblFinalDna.setAttribute("opacity", repairT.toFixed(2));
+    }
+
+    // ---------- STAGE 8: Summary Overview ----------
+    else if (stage.id === "summary") {
+      const upT = seg(local, 0.0, 0.35);
+      const cardsT = seg(local, 0.25, 0.60);
+      yShift = lerp(0, -108, upT);
+
+      dnaTopLeft.setAttribute("d", `M 270 ${(342 + yShift).toFixed(1)} L 600 ${(342 + yShift).toFixed(1)}`);
+      dnaTopRight.setAttribute("d", `M 600 ${(342 + yShift).toFixed(1)} L 930 ${(342 + yShift).toFixed(1)}`);
+      dnaBottom.setAttribute("d", `M 270 ${(398 + yShift).toFixed(1)} L 930 ${(398 + yShift).toFixed(1)}`);
+
+      el("lbl-5-tl").setAttribute("y", (348 + yShift).toFixed(1));
+      el("lbl-3-tr").setAttribute("y", (348 + yShift).toFixed(1));
+      el("lbl-3-bl").setAttribute("y", (404 + yShift).toFixed(1));
+      el("lbl-5-br").setAttribute("y", (404 + yShift).toFixed(1));
+
+      gPam.setAttribute("transform", `translate(${pamX}, ${(342 + yShift).toFixed(1)})`);
+      setEditTopPath(`M 549 ${(342 + yShift).toFixed(1)} L 611 ${(342 + yShift).toFixed(1)}`, 1);
+      gEditBottom.setAttribute("opacity", "1");
+      gEditBottom.setAttribute("transform", `translate(580, ${(398 + yShift).toFixed(1)})`);
+
+      lblFinalDna.setAttribute("opacity", "1");
+      lblFinalDna.setAttribute("y", (294 + yShift).toFixed(1));
+      gPe3Nick.setAttribute("opacity", "1");
+      // Hide pink sgRNA in summary so only the clean edited DNA + cards show
+      gPe3Nick.querySelector(".variant-layer").style.display = "none";
+
+      gSummary.setAttribute("opacity", cardsT.toFixed(2));
+      return;
+    }
+
+    // Restore default polarity label Y when not in summary
+    el("lbl-5-tl").setAttribute("y", "348");
+    el("lbl-3-tr").setAttribute("y", "348");
+    el("lbl-3-bl").setAttribute("y", "404");
+    el("lbl-5-br").setAttribute("y", "404");
+    lblFinalDna.setAttribute("y", "294");
+    lblFlapState.setAttribute("y", "458");
+  }
+
+  // ==================== DNA GEOMETRY HELPERS ====================
+  function setDuplex(rLoop, nickGap, yShift, pamX) {
+    const topY = 342 + yShift;
+    const botY = 398 + yShift;
+    const bulgeTop = lerp(topY, 274 + yShift, rLoop);
+    const bulgeBot = lerp(botY, 428 + yShift, rLoop);
+    const gap = nickGap * 16;
+
+    // Bottom strand (target): dips into R-loop between x=465 and x=655
+    dnaBottom.setAttribute("d",
+      `M 270 ${botY} L 440 ${botY} L 470 ${bulgeBot.toFixed(1)} L 645 ${bulgeBot.toFixed(1)} L 675 ${botY} L 930 ${botY}`
+    );
+
+    // Top strand left of nick (x = 598)
+    dnaTopLeft.setAttribute("d",
+      `M 270 ${topY} L 440 ${topY} L 470 ${bulgeTop.toFixed(1)} L ${(598 - gap).toFixed(1)} ${bulgeTop.toFixed(1)}`
+    );
+
+    // Top strand right of nick
+    dnaTopRight.setAttribute("d",
+      `M ${(598 + gap).toFixed(1)} ${bulgeTop.toFixed(1)} L 645 ${bulgeTop.toFixed(1)} L 675 ${topY} L 930 ${topY}`
+    );
+
+    gPam.setAttribute("transform", `translate(${pamX}, ${topY})`);
+  }
+
+  function setEditTopPath(d, opacity) {
+    gEditTop.setAttribute("opacity", opacity.toFixed(2));
+    editTopBorder.setAttribute("d", d);
+    editTopFill.setAttribute("d", d);
+  }
+
+  function updateCas9RtLinker(rtX, rtY) {
+    // Connects nCas9 tether point (468, 348) to lower lobe of RT (rtX - 18, rtY + 50)
+    const endX = rtX - 18;
+    const endY = rtY + 50;
+    const c1x = 428;
+    const c1y = 315;
+    const c2x = lerp(420, endX - 24, 0.7);
+    const c2y = endY + 42;
+    cas9RtLinker.setAttribute("d",
+      `M 468 348 C ${c1x} ${c1y}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${endX.toFixed(1)} ${endY.toFixed(1)}`
+    );
+  }
+
+  function setDuplexWithPbs(pbsT, synthT, pamX) {
+    // Bottom strand stays in R-loop
+    dnaBottom.setAttribute("d",
+      `M 270 398 L 440 398 L 470 428 L 645 428 L 675 398 L 930 398`
+    );
+
+    // Left part of top strand swings upward from (582, 274) to hybridize with pegRNA PBS at (568..608, 212)
+    const elbowX = lerp(470, 520, pbsT);
+    const elbowY = lerp(274, 212, pbsT);
+    const tipX = lerp(582, 608, pbsT);
+    const tipY = lerp(274, 212, pbsT);
+
+    dnaTopLeft.setAttribute("d",
+      `M 270 342 L 440 342 L ${elbowX.toFixed(1)} ${elbowY.toFixed(1)} L ${tipX.toFixed(1)} ${tipY.toFixed(1)}`
+    );
+
+    // Newly reverse-transcribed extension grows from x=608 to x=742 along y=212
+    if (synthT > 0.01) {
+      const endX = lerp(608, 742, synthT);
+      dnaRtSynth.setAttribute("opacity", "1");
+      dnaRtSynth.setAttribute("d", `M 608 212 L ${endX.toFixed(1)} 212`);
+    } else {
+      dnaRtSynth.setAttribute("opacity", "0");
+    }
+
+    // Right part of top strand remains downstream of nick
+    dnaTopRight.setAttribute("d",
+      `M 614 274 L 645 274 L 675 342 L 930 342`
+    );
+
+    gPam.setAttribute("transform", `translate(${pamX}, 342)`);
+  }
+
+  function renderFlapState(eq, excT, ligT, pamX) {
+    // True branch-migration geometry:
+    // Competing region spans [x0=510, x1=650], constant length L=140, constant total base pairs.
+    const x0 = 510;
+    const x1 = 650;
+    const yD = 342;
+    const theta = 32 * Math.PI / 180;
+    const cosT = Math.cos(theta);
+    const sinT = Math.sin(theta);
+
+    // Moving branch point xJ slides smoothly from x0 -> x1
+    const xJ = lerp(x0, x1, eq);
+    const L3 = x1 - xJ; // Unpaired 3' flap length (peels up-right from xJ)
+    const L5 = xJ - x0; // Unpaired 5' flap length (peels up-left from xJ)
+
+    // Flat bottom strand
+    dnaBottom.setAttribute("d", "M 270 398 L 930 398");
+    gPam.setAttribute("transform", `translate(${pamX}, 342)`);
+
+    // Clear visible nick gap (9 px each side = 13 px open white gap) until ligation seals it!
+    const nickVisualGap = (1 - ligT) * 9.5;
+    dnaTopLeft.setAttribute("d", `M 270 ${yD} L ${(xJ - nickVisualGap).toFixed(1)} ${yD}`);
+    dnaTopRight.setAttribute("d", `M ${(xJ + nickVisualGap).toFixed(1)} ${yD} L 930 ${yD}`);
+
+    // Moving nick indicator tracks xJ cleanly before, during, and after equilibration until ligation seals it
+    const nickIndOp = 1 - ligT;
+    gNickIndicator.setAttribute("opacity", nickIndOp.toFixed(2));
+    gNickIndicator.setAttribute("transform", `translate(${xJ.toFixed(1)}, ${yD})`);
+
+    // Unpaired 3' flap (edited strand) peeling up-right from left side of nick with exact length L3
+    if (L3 > 2) {
+      const base3X = xJ - nickVisualGap;
+      const tip3X = base3X + L3 * cosT;
+      const tip3Y = yD - L3 * sinT;
+      dna3Flap.setAttribute("opacity", "1");
+      dna3Flap.setAttribute("d", `M ${base3X.toFixed(1)} ${yD} L ${tip3X.toFixed(1)} ${tip3Y.toFixed(1)}`);
+      lblFlap3End.setAttribute("x", (tip3X + 10).toFixed(1));
+      lblFlap3End.setAttribute("y", (tip3Y - 4).toFixed(1));
+      lblFlap3End.setAttribute("opacity", clamp((L3 - 14) / 28).toFixed(2));
+    } else {
+      dna3Flap.setAttribute("opacity", "0");
+      lblFlap3End.setAttribute("opacity", "0");
+    }
+
+    // Unpaired 5' flap (unedited strand) peeling up-left from right side of nick with exact length L5
+    if (L5 > 2 && excT < 0.99) {
+      const driftY = lerp(0, -34, excT);
+      const base5X = xJ + nickVisualGap;
+      const tip5X = base5X - L5 * cosT;
+      const tip5Y = yD + driftY - L5 * sinT;
+      const op5 = 1 - excT;
+      dna5Flap.setAttribute("opacity", op5.toFixed(2));
+      dna5Flap.setAttribute("d", `M ${base5X.toFixed(1)} ${(yD + driftY).toFixed(1)} L ${tip5X.toFixed(1)} ${tip5Y.toFixed(1)}`);
+      lblFlap5End.setAttribute("x", (tip5X - 10).toFixed(1));
+      lblFlap5End.setAttribute("y", (tip5Y - 4).toFixed(1));
+      lblFlap5End.setAttribute("opacity", (op5 * clamp((L5 - 14) / 28)).toFixed(2));
+    } else {
+      dna5Flap.setAttribute("opacity", "0");
+      lblFlap5End.setAttribute("opacity", "0");
+    }
+
+    // Edit segment occupies arc-length s in [39, 101] along the edited strand from x0=510.
+    // Maps seamlessly onto the duplex (s <= xJ-x0) and bends cleanly onto the 3' flap (s > xJ-x0)!
+    const base3X = xJ - nickVisualGap;
+    const sBranch = xJ - x0;
+    const ptOnEdited = (s) => {
+      if (s <= sBranch) {
+        return [Math.min(x0 + s, base3X), yD];
+      }
+      const d = s - sBranch;
+      return [base3X + d * cosT, yD - d * sinT];
+    };
+    const sStart = 39;
+    const sEnd = 101;
+    const pStart = ptOnEdited(sStart);
+    const pEnd = ptOnEdited(sEnd);
+    let editPath;
+    if (sBranch > sStart && sBranch < sEnd) {
+      editPath = `M ${pStart[0].toFixed(1)} ${pStart[1].toFixed(1)} L ${base3X.toFixed(1)} ${yD} L ${pEnd[0].toFixed(1)} ${pEnd[1].toFixed(1)}`;
+    } else {
+      editPath = `M ${pStart[0].toFixed(1)} ${pStart[1].toFixed(1)} L ${pEnd[0].toFixed(1)} ${pEnd[1].toFixed(1)}`;
+    }
+    setEditTopPath(editPath, 1);
+  }
+
+  // ==================== PLAYBACK LOOP ====================
+  function tick(ts) {
+    if (!playing) return;
+    if (lastFrameTs === null) lastFrameTs = ts;
+    const dt = Math.min(0.1, (ts - lastFrameTs) / 1000) * speed;
+    lastFrameTs = ts;
+
+    currentTime += dt;
+    const total = totalDuration();
+    if (currentTime >= total) {
+      if (loopEnabled) {
+        currentTime = 0;
+      } else {
+        currentTime = total;
+        setPlaying(false);
+      }
+    }
+    render();
+    if (playing) requestAnimationFrame(tick);
+  }
+
+  function setPlaying(state) {
+    playing = state;
+    btnPlay.textContent = playing ? "⏸ Pause" : "▶ Play";
+    if (playing) {
+      if (currentTime >= totalDuration() - 0.02) currentTime = 0;
+      lastFrameTs = null;
+      requestAnimationFrame(tick);
+    }
+  }
+
+  function applyZoom() {
+    if (zoomed) {
+      stageSvg.setAttribute("viewBox", "192 96 896 504");
+      headerBar.style.display = "none";
+      footerBar.style.display = "none";
+      btnZoom.classList.add("active-pill");
+      btnZoom.textContent = "🔍 Zoomed";
+    } else {
+      stageSvg.setAttribute("viewBox", "0 0 1280 720");
+      headerBar.style.display = "";
+      footerBar.style.display = "";
+      btnZoom.classList.remove("active-pill");
+      btnZoom.textContent = "🔍 Zoom";
+    }
+  }
+
+  // ==================== EVENT LISTENERS ====================
+  btnPlay.addEventListener("click", () => setPlaying(!playing));
+  btnRestart.addEventListener("click", () => { currentTime = 0; render(); });
+  btnZoom.addEventListener("click", () => { zoomed = !zoomed; applyZoom(); });
+
+  btnPrev.addEventListener("click", () => {
+    const starts = getStageStarts();
+    const { index } = getStageAt(currentTime);
+    const targetIdx = (currentTime - starts[index] > 0.6) ? index : Math.max(0, index - 1);
+    currentTime = starts[targetIdx];
+    render();
+  });
+
+  btnNext.addEventListener("click", () => {
+    const starts = getStageStarts();
+    const { index } = getStageAt(currentTime);
+    const targetIdx = Math.min(STAGES.length - 1, index + 1);
+    currentTime = starts[targetIdx];
+    render();
+  });
+
+  scrubber.addEventListener("input", () => {
+    currentTime = parseFloat(scrubber.value);
+    render();
+  });
+
+  speedSelect.addEventListener("change", () => {
+    speed = parseFloat(speedSelect.value);
+  });
+
+  chkProteins.addEventListener("change", () => {
+    showProteins = chkProteins.checked;
+    render();
+  });
+
+  chkVariants.addEventListener("change", () => {
+    showVariants = chkVariants.checked;
+    render();
+  });
+
+  chkLabels.addEventListener("change", () => {
+    showLabels = chkLabels.checked;
+    render();
+  });
+
+  chkLoop.addEventListener("change", () => {
+    loopEnabled = chkLoop.checked;
+  });
+
+  btnCopyYt.addEventListener("click", () => {
+    navigator.clipboard?.writeText(ytPre.textContent);
+    btnCopyYt.textContent = "Copied!";
+    setTimeout(() => (btnCopyYt.textContent = "Copy Timestamps"), 1400);
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+    if (e.code === "Space") { e.preventDefault(); setPlaying(!playing); }
+    else if (e.code === "ArrowLeft") { e.preventDefault(); btnPrev.click(); }
+    else if (e.code === "ArrowRight") { e.preventDefault(); btnNext.click(); }
+    else if (e.code === "KeyZ") { e.preventDefault(); btnZoom.click(); }
+  });
+
+  // Init
+  rebuildTimelineUI();
+  render();
+})();
+</script>
+</body>
+</html>
