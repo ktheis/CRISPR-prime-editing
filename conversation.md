@@ -140,3 +140,22 @@ This document records the iterative conversation used to plan, create, and refin
 
 **Assistant:**
 - Created the `prime-editing-animation/` git repository containing `prime_editing_animation.html`, `prime_editing_captions.srt`, `youtube_description_chapters.txt`, `README.md` (with full citation for Lee, Kweon & Kim, 2025), `LICENSE` (CC BY-SA 4.0), and this `conversation.md`, and made the initial commit.
+
+---
+
+## 12. Publishing to GitHub Pages & Refining Step 7 (Top-Strand Nicking sgRNA + Resection + DNA Polymerase)
+
+**User:**
+> OK, I created `ktheis/CRISPR-prime-editing`. Yes, please add the index.html redirect.
+
+**Assistant:**
+- Added `index.html` redirecting to `prime_editing_animation.html`, linked GitHub Pages (`https://ktheis.github.io/CRISPR-prime-editing/`) in `README.md`, and pushed `main` to GitHub.
+
+**User:**
+> Excellent. I made a video about it: https://www.youtube.com/watch?v=OzFU5_yCu8o. In the video, I contemplate on how the sgDNA should really be shown on the top strand. Also, we could add that the nick repair mechanism cuts a larger part of DNA, and then a DNA-dependent DNA polymerase fills the gap, using the mutated DNA (top strand) made by the reverse transcriptase as a template.
+
+**Assistant:**
+- Updated Step 7 (`Heteroduplex Resolution`):
+  - Moved the PE3/PE5 `nicking sgRNA` to hybridize with the **top strand** (matching `nCas9 (H840A)` RuvC nicking of the opposite bottom strand).
+  - Animated exonuclease nick resection excising a longer unedited segment across the mismatch (`x = 468 → 656`).
+  - Added a **DNA-dependent DNA polymerase** (respecting the **Show Proteins** toggle) that fills the resected bottom-strand gap right-to-left (`5′ → 3′`) using the mutated top strand as template, progressively copying the complementary edit pill onto the bottom strand before ligation.
